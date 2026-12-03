@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Agent</title>
+<meta name="description" content="An AI-assisted paper-trading agent: research-based momentum stock picker, unbiased backtest, cheap AI news filter, live control dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f7f7f4; --surface:#ffffff; --ink:#16181d; --ink-2:#4a4f59; --muted:#8a8f98; --line:#e4e4df;
+  --accent:#2b6fd6; --accent-soft:rgba(43,111,214,.08); --market:#a8a89c; --band:rgba(138,143,152,.18);
+  --good:#1f8a4c; --bad:#c2412d; --code:#f0f0ec;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#181b21; --ink:#eceef2; --ink-2:#b3b8c2; --muted:#7d838e; --line:#2a2e36;
+    --accent:#5b9bf0; --accent-soft:rgba(91,155,240,.10); --market:#8b8b80; --band:rgba(160,166,176,.16);
+    --good:#4cc07f; --bad:#ef7a66; --code:#20242b;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.logo{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.logo i{width:10px;height:10px;background:var(--accent);transform:rotate(45deg);display:inline-block;border-radius:2px}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px}
+header.top nav a{color:var(--ink-2);text-decoration:none}
+header.top nav a:hover{color:var(--ink)}
+.hero{padding:56px 0 24px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.025em;margin:10px 0 14px;max-width:820px}
+.lead{font-size:18px;color:var(--ink-2);max-width:700px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:32px 0 8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--ink-2);margin-top:2px}
+.kpi .n{font-size:12px;color:var(--muted);margin-top:6px}
+section{padding:40px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+h2{font-size:26px;letter-spacing:-.02em;margin:0 0 8px}
+h3{font-size:17px;margin:24px 0 6px}
+p.sub{color:var(--ink-2);margin:0 0 20px;max-width:720px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.chart-title{font-weight:600;margin:0}
+.chart-sub{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)!important}
+.legend i.box{height:10px;width:14px;border-radius:2px}
+#chart{position:relative;height:380px}
+#chart svg{display:block;width:100%;height:100%}
+#chart .axis text{fill:var(--muted);font-size:11px;font-family:Inter,sans-serif}
+#chart .grid{stroke:var(--line)}
+#tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.08);white-space:nowrap;font-variant-numeric:tabular-nums}
+#tip b{font-weight:600}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;margin-bottom:8px}
+.steps li b{display:block;margin-bottom:2px}
+.steps li span{color:var(--ink-2);font-size:14px}
+.steps li.ai{border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.formula{font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--code);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px}
+.tag.on{background:var(--accent-soft);color:var(--accent)}
+.tag.off{background:var(--code);color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right}
+tr.hl td{font-weight:600}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.verdict{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.verdict.veto{background:rgba(194,65,45,.12);color:var(--bad)}
+.verdict.caution{background:rgba(196,140,20,.15);color:#a06a00}
+.verdict.ok{background:rgba(31,138,76,.12);color:var(--good)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .verdict.caution{color:#e2b44f}}
+.shots{display:grid;gap:16px}
+.shots figure{margin:0}
+.shots img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
+.shots figcaption{font-size:13.5px;color:var(--ink-2);margin-top:6px}
+ul.clean{padding-left:18px;margin:8px 0}
+ul.clean li{margin:4px 0}
+.note{font-size:14px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);font-size:13.5px}
+@media (max-width:760px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .two{grid-template-columns:1fr}
+  header.top nav{display:none}
+  #chart{height:300px}
+  .hero{padding-top:36px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="logo"><i></i>Trade Agent</div>
+  <nav><a href="#results">Results</a><a href="#how">How it works</a><a href="#signals">Signals</a><a href="#bias">Backtest</a><a href="#ai">AI</a><a href="#dashboard">Dashboard</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="eyebrow">AI-assisted paper trading</div>
+    <h1>A research-based stock picker that held up on years it never saw</h1>
+    <p class="lead">Statistics pick the stocks, a cheap daily AI call screens their news for red flags, and hard risk limits plus human approval sit between every idea and every order. Everything runs from a live control dashboard.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">12.2%</div><div class="l">a year, 2022–2026 out-of-sample</div><div class="n">market: 0.9% a year</div></div>
+      <div class="kpi"><div class="v">0.64</div><div class="l">Sharpe ratio, out-of-sample</div><div class="n">market: 0.15</div></div>
+      <div class="kpi"><div class="v">30 / 30</div><div class="l">random portfolios beaten</div><div class="n">same rules, random picks</div></div>
+      <div class="kpi"><div class="v">$0.004</div><div class="l">AI cost per day</div><div class="n">one gpt-5-mini call</div></div>
+    </div>
+  </div>
+
+  <section id="results">
+    <div class="card">
+      <p class="chart-title">Growth of $1, 2017–2026: the strategy pulled away from the market and from random picks</p>
+      <p class="chart-sub">Weekly, after 15 bps trading costs per side. Shaded area = out-of-sample period, run once after the strategy was locked.</p>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Strategy</span>
+        <span><i style="background:var(--market)"></i>Equal-weight market</span>
+        <span><i class="dash"></i>Random picks, median</span>
+        <span><i class="box" style="background:var(--band)"></i>Random picks, 5th–95th percentile</span>
+      </div>
+      <div id="chart" role="img" aria-label="Growth of one dollar: strategy versus equal-weight market versus random portfolios, 2017 to 2026"><div id="tip" hidden></div></div>
+    </div>
+
+    <h3>In-sample vs. out-of-sample</h3>
+    <div class="tablewrap"><table>
+      <tr><th></th><th class="num">Strategy 2017–21</th><th class="num">Strategy 2022–26</th><th class="num">Market 2017–21</th><th class="num">Market 2022–26</th></tr>
+      <tr><td>Return a year (CAGR)</td><td class="num">17.2%</td><td class="num"><b>12.2%</b></td><td class="num">13.8%</td><td class="num">0.9%</td></tr>
+      <tr><td>Sharpe ratio</td><td class="num">0.78</td><td class="num"><b>0.64</b></td><td class="num">0.68</td><td class="num">0.15</td></tr>
+      <tr><td>Max drawdown</td><td class="num">−29.4%</td><td class="num">−21.6%</td><td class="num">−42.1%</td><td class="num">−29.5%</td></tr>
+    </table></div>
+    <p class="sub" style="margin-top:12px">Full period: 14.6% a year vs. 7.3% for the market. Random portfolios: median 6.0%, 95th percentile 10.3%. Deflated Sharpe ratio 0.89 after 10 configurations tried; turnover 7.4× a year.</p>
+
+    <h3>Year by year</h3>
+    <div class="tablewrap"><table id="yearly"></table></div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">Each trading day the agent runs this pipeline. Only step 6 uses AI; everything else is code.</p>
+    <ol class="steps">
+      <li><b>Update data</b><span>Daily prices for ~6,000 stocks on NYSE, NASDAQ and AMEX, including 968 that later delisted.</span></li>
+      <li><b>Filter</b><span>Drop ETFs, funds, crypto, SPACs; price under $5; under $5M a day traded; the 150 most-traded names.</span></li>
+      <li><b>Volatility band</b><span>Keep stocks with 10%–80% annualized volatility. Below 10% is usually a pending takeover.</span></li>
+      <li><b>Rank</b><span>Score = 50% momentum rank + 50% momentum-smoothness rank.</span></li>
+      <li><b>Build portfolio</b><span>Top 20, inverse-volatility weights, 10% cap each. Halve exposure if the market is below its 200-day average.</span></li>
+      <li class="ai"><b>AI news check</b><span>One cheap call reads the shortlist's last 7 days of headlines and vetoes takeovers, fraud, dilution, binary events.</span></li>
+      <li><b>Risk check + approval</b><span>Hard limits in code, then each order waits for a human click. Rebalances about monthly.</span></li>
+    </ol>
+  </section>
+
+  <section id="signals">
+    <h2>The statistical signals</h2>
+    <p class="sub">Five signals from published research were tested on 2017–2021 only. Two won and were locked in; the other three stay available as settings at weight 0.</p>
+    <div class="two">
+      <div class="card">
+        <b>12-1 momentum</b><span class="tag on">weight 0.5</span>
+        <div class="formula">MOM = P(t−21) / P(t−252) − 1</div>
+        <span style="color:var(--ink-2);font-size:14px">Return from 12 months ago to 1 month ago. The latest month is skipped because very recent winners briefly reverse. Jegadeesh &amp; Titman (1993).</span>
+      </div>
+      <div class="card">
+        <b>Frog-in-the-pan smoothness</b><span class="tag on">weight 0.5</span>
+        <div class="formula">FIP = −sign(MOM) × (%down days − %up days)</div>
+        <span style="color:var(--ink-2);font-size:14px">Rewards trends built from many small gains rather than a few jumps; investors under-react to gradual news. Da, Gurun &amp; Warachka (2014).</span>
+      </div>
+    </div>
+    <div class="tablewrap" style="margin-top:16px"><table>
+      <tr><th>Signal tested (2017–2021)</th><th class="num">Return a year</th><th class="num">Sharpe</th><th>Status</th></tr>
+      <tr class="hl"><td>Momentum + frog-in-the-pan</td><td class="num">18.8%</td><td class="num">0.74</td><td>Chosen</td></tr>
+      <tr><td>Momentum alone</td><td class="num">13.9%</td><td class="num">0.56</td><td>Part of the blend</td></tr>
+      <tr><td>Equal-weight market</td><td class="num">13.5%</td><td class="num">0.67</td><td>Benchmark</td></tr>
+      <tr><td>Short-term reversal</td><td class="num">8.9%</td><td class="num">0.42</td><td>Weight 0</td></tr>
+      <tr><td>Random picks</td><td class="num">7.3%</td><td class="num">—</td><td>Baseline</td></tr>
+      <tr><td>Low volatility</td><td class="num">6.1%</td><td class="num">0.47</td><td>Weight 0</td></tr>
+      <tr><td>52-week high</td><td class="num">3.1%</td><td class="num">0.26</td><td>Weight 0</td></tr>
+    </table></div>
+    <h3>Volatility controls</h3>
+    <ul class="clean">
+      <li><b>Market regime filter</b> <span class="tag on">on</span> — exposure × 0.5 when an equal-weight index of liquid stocks is below its 200-day average. In-sample it raised Sharpe 0.74 → 0.78 and cut max drawdown −39% → −29%.</li>
+      <li><b>Portfolio volatility target</b> <span class="tag off">off</span> — scales exposure to a target volatility. It lowered in-sample Sharpe (0.74 → 0.63), so it ships disabled.</li>
+      <li><b>Inverse-volatility weights</b> — w<sub>i</sub> = (1/σ<sub>i</sub>) / Σ(1/σ<sub>j</sub>), with σ = 60-day volatility × √252, capped at 10% per stock.</li>
+    </ul>
+  </section>
+
+  <section id="bias">
+    <h2>A backtest built not to flatter itself</h2>
+    <p class="sub">The backtest uses the exact selection code that trades live, and closes off each common way backtests mislead.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Bias</th><th>Control</th></tr>
+      <tr><td>Look-ahead</td><td>Picks use data up to day t's close and trade at day t+1's open.</td></tr>
+      <tr><td>Survivorship</td><td>968 delisted stocks included. A delisted holding takes a −30% (NYSE/AMEX) or −55% (NASDAQ) loss, unless it was trading like a cash takeover.</td></tr>
+      <tr><td>Costs</td><td>15 basis points per side on every dollar traded.</td></tr>
+      <tr><td>Data snooping</td><td>Signals from the literature; chosen on 2017–2021; 2022–2026 run once. Every configuration tried is logged.</td></tr>
+      <tr><td>Luck</td><td>Same rules with random picks, 30 times, with realistic turnover. The strategy has to beat that distribution.</td></tr>
+      <tr><td>Overfitting</td><td>Probabilistic and deflated Sharpe ratios (Bailey &amp; López de Prado) correct for fat tails and the number of trials.</td></tr>
+    </table></div>
+  </section>
+
+  <section id="ai">
+    <h2>How the AI is used — and why it doesn't pick stocks</h2>
+    <p class="sub">A language model trained on past data already knows how past stocks turned out, so any backtest of its picks has look-ahead bias. Here the AI is a cheap risk filter that is measured going forward instead.</p>
+    <div class="two">
+      <div class="card">
+        <b>The daily news check</b>
+        <ul class="clean">
+          <li>~30 stocks: the shortlist plus current holdings</li>
+          <li>Up to 6 headlines each from the last 7 days</li>
+          <li>One <code>gpt-5-mini</code> call, low effort, strict JSON output</li>
+          <li>Vetoed stocks are replaced by the next-ranked one</li>
+          <li>Every flag is logged, and a scorecard tracks the stock's later return</li>
+        </ul>
+      </div>
+      <div class="card">
+        <b>Cost controls</b>
+        <ul class="clean">
+          <li>At most 1 automatic news check a day (≈ $0.004)</li>
+          <li>Intraday AI reviews off by default</li>
+          <li>$5 daily spend cap</li>
+          <li>Circuit breaker: 3 failures pause the AI for 5 minutes</li>
+          <li>Every call's tokens and cost shown live</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tablewrap" style="margin-top:16px"><table>
+      <tr><th>Verdict</th><th>Triggered by</th><th>Effect</th></tr>
+      <tr><td><span class="verdict veto">veto</span></td><td>Agreed cash takeover, bankruptcy or default, fraud or SEC/DOJ probe, delisting notice, large new-share sale, trading halt, FDA decision or trial readout within ~2 weeks</td><td>Removed</td></tr>
+      <tr><td><span class="verdict caution">caution</span></td><td>Guidance cut, major customer loss, insider selling, clustered downgrades, holders selling in a secondary offering</td><td>Shown</td></tr>
+      <tr><td><span class="verdict ok">ok</span></td><td>Nothing material, or positive news</td><td>—</td></tr>
+    </table></div>
+  </section>
+
+  <section id="dashboard">
+    <h2>The control dashboard</h2>
+    <p class="sub">A local web app: watch every decision, approve or decline each order, change any setting live, and re-run the backtest.</p>
+    <div class="shots">
+      <figure><img src="img/scanner.jpg" alt="Scanner tab: ranked picks with AI news verdicts and volatility settings" loading="lazy" width="1488" height="812"><figcaption><b>Scanner</b> — today's ranked picks, the AI's news verdicts, and strategy settings.</figcaption></figure>
+      <figure><img src="img/backtest.jpg" alt="Backtest tab: strategy vs market vs random portfolios chart and statistics" loading="lazy" width="1488" height="812"><figcaption><b>Backtest</b> — one click re-tests any settings change against the market and random picks.</figcaption></figure>
+      <figure><img src="img/live.jpg" alt="Live tab: account equity, price chart and orders waiting for approval" loading="lazy" width="1488" height="812"><figcaption><b>Live</b> — account, prices, and rebalance orders waiting for approval.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="risks">
+    <h2>Risks and limitations</h2>
+    <ul class="clean">
+      <li><b>Sector concentration:</b> momentum clusters by theme; current picks lean toward shipping and tankers, with no sector cap yet.</li>
+      <li><b>Some survivorship bias remains:</b> a few dead companies are missing from the data.</li>
+      <li><b>Expect decay:</b> published anomalies lose about a third of their returns after publication (McLean &amp; Pontiff).</li>
+      <li><b>Momentum crashes:</b> sharp rebounds hurt momentum; the market filter reduces but doesn't remove this.</li>
+      <li><b>The AI filter is unproven</b> until its forward scorecard has months of data.</li>
+    </ul>
+    <p class="note">Paper trading only — no real money. Past and backtested performance do not guarantee future results, and nothing here is investment advice.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">Trade Agent · Python, FastAPI, vanilla JS · data from Alpaca · backtest data through December 2026. Source code is private.</div></footer>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+(function () {
+  var B = window.BT;
+  var fmtPct = function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1) + "%"; };
+  var cls = function (v) { return v > 0 ? "pos" : v < 0 ? "neg" : ""; };
+
+  // yearly table
+  var html = '<tr><th>Year</th><th class="num">Strategy</th><th class="num">Market</th><th class="num">Difference</th></tr>';
+  B.yearly.forEach(function (y) {
+    var d = y.strategy - y.benchmark;
+    html += "<tr><td>" + y.year + (y.year + "-01-01" >= B.oos_start ? ' <span class="tag on">OOS</span>' : "") + '</td><td class="num ' + cls(y.strategy) + '">' + fmtPct(y.strategy) +
+      '</td><td class="num ' + cls(y.benchmark) + '">' + fmtPct(y.benchmark) + '</td><td class="num ' + cls(d) + '">' + fmtPct(d) + "</td></tr>";
+  });
+  document.getElementById("yearly").innerHTML = html;
+
+  // chart
+  var el = document.getElementById("chart"), tip = document.getElementById("tip");
+  function draw() {
+    var W = el.clientWidth, H = el.clientHeight, padL = 44, padR = 12, padT = 8, padB = 24, n = B.dates.length;
+    var all = B.strategy.concat(B.market, B.p05, B.p95);
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    lo = Math.floor(lo * 2) / 2; hi = Math.ceil(hi * 2) / 2;
+    var x = function (i) { return padL + i / (n - 1) * (W - padL - padR); };
+    var y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
+    var path = function (a) { return a.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); }).join(""); };
+    var band = path(B.p95);
+    for (var i = n - 1; i >= 0; i--) band += "L" + x(i).toFixed(1) + "," + y(B.p05[i]).toFixed(1);
+    var oosI = B.dates.findIndex(function (d) { return d >= B.oos_start; });
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">';
+    s += '<rect x="' + x(oosI) + '" y="' + padT + '" width="' + (W - padR - x(oosI)) + '" height="' + (H - padT - padB) + '" fill="var(--accent-soft)"/>';
+    s += '<text x="' + (x(oosI) + 8) + '" y="' + (padT + 16) + '" fill="var(--accent)" font-size="11.5" font-weight="600" font-family="Inter,sans-serif">Out-of-sample →</text>';
+    s += '<g class="axis">';
+    for (var v = lo; v <= hi + 1e-9; v += 0.5) {
+      s += '<line class="grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
+      s += '<text x="' + (padL - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">$' + v.toFixed(2) + "</text>";
+    }
+    var last = "";
+    B.dates.forEach(function (d, i) {
+      var yr = d.slice(0, 4);
+      if (yr !== last) { last = yr; if (i > 0 && (W > 560 || +yr % 2 === 0)) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + yr + "</text>"; }
+    });
+    s += "</g>";
+    s += '<path d="' + band + 'Z" fill="var(--band)"/>';
+    s += '<path d="' + path(B.p50) + '" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    s += '<path d="' + path(B.market) + '" fill="none" stroke="var(--market)" stroke-width="2"/>';
+    s += '<path d="' + path(B.strategy) + '" fill="none" stroke="var(--accent)" stroke-width="2.25"/>';
+    var e = n - 1;
+    s += '<circle cx="' + x(e) + '" cy="' + y(B.strategy[e]) + '" r="3.5" fill="var(--accent)"/>';
+    s += '<line id="xh" y1="' + padT + '" y2="' + (H - padB) + '" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>';
+    s += "</svg>";
+    el.querySelectorAll("svg").forEach(function (n) { n.remove(); });
+    el.insertAdjacentHTML("afterbegin", s);
+    var xh = el.querySelector("#xh");
+    el.onmousemove = function (ev) {
+      var r = el.getBoundingClientRect();
+      var i = Math.round((ev.clientX - r.left - padL) / (W - padL - padR) * (n - 1));
+      if (i < 0 || i >= n) { xh.setAttribute("visibility", "hidden"); tip.hidden = true; return; }
+      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+      tip.hidden = false;
+      tip.innerHTML = "<b>" + B.dates[i] + "</b><br>Strategy $" + B.strategy[i].toFixed(2) + "<br>Market $" + B.market[i].toFixed(2) + "<br>Random median $" + B.p50[i].toFixed(2);
+      var left = ev.clientX - r.left + 14;
+      if (left + tip.offsetWidth > W) left = ev.clientX - r.left - tip.offsetWidth - 14;
+      tip.style.left = left + "px"; tip.style.top = Math.max(0, ev.clientY - r.top - 40) + "px";
+    };
+    el.onmouseleave = function () { xh.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  }
+  draw();
+  var t; addEventListener("resize", function () { clearTimeout(t); t = setTimeout(draw, 120); });
+})();
+</script>
+</body>
+</html>
