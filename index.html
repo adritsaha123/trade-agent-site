@@ -113,8 +113,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
 
   <section id="controls">
     <h2>Controls</h2>
-    <p class="sub">The agent runs on GitHub Actions. Controls live there so only you can use them: open the controls, press <b>Run workflow</b>, pick an action, and press the green button. The dashboard updates about 2 minutes later.</p>
-    <a class="btn primary" id="ctrl-link" target="_blank" rel="noopener">Open controls on GitHub ↗</a>
+    <p class="sub">This public page is read-only. The agent runs on GitHub Actions, and only its owner can control it there by running the workflow with one of the actions below. The dashboard updates about 2 minutes after each run. Running it yourself locally (<code>python run.py</code>) gives the same views with live buttons.</p>
     <div class="ctrl">
       <div><code>approve</code><br>Execute the pending rebalance (market hours only). Orders are re-checked against current prices first.</div>
       <div><code>decline</code><br>Skip the pending rebalance until the next cycle.</div>
@@ -164,9 +163,7 @@ async function load() {
 }
 
 function render(st, hist) {
-  const a = st.account || {}, p = st.picks, repo = st.repo || "adritsaha123/trade-agent";
-  const ctrl = `https://github.com/${repo}/actions/workflows/agent.yml`;
-  $("ctrl-link").href = ctrl;
+  const a = st.account || {}, p = st.picks;
 
   const last = hist.at(-1);
   $("statusbar").innerHTML = [
@@ -186,8 +183,7 @@ function render(st, hist) {
     $("pending").innerHTML = `<div class="pending">
       <h2>Rebalance waiting for your approval</h2>
       <div class="how">Proposed ${day(pd.created)} from data through ${day(pd.as_of)} · ${buys.length} buys (${money(val(buys), 0)}) · ${sells.length} sells (${money(val(sells), 0)}) · target ${pct(pd.exposure, 0)} invested · expires after 4 days</div>
-      <div class="row"><a class="btn primary" href="${ctrl}" target="_blank" rel="noopener">Approve or decline on GitHub ↗</a>
-      <span class="how">Run workflow → action <b>approve</b> (or <b>decline</b>). Works during market hours.</span></div>
+      <div class="row"><span class="how">The owner approves or declines this in the private GitHub Actions controls (action <b>approve</b> or <b>decline</b>, market hours only). Nothing trades until then.</span></div>
       <details style="margin-top:8px"><summary>See the ${pd.orders.length} orders</summary><div class="tablewrap"><table>
       <tr><th>Side</th><th>Symbol</th><th class="num">Shares</th><th class="num">≈ Price</th><th class="num">≈ Value</th><th>Why</th></tr>
       ${pd.orders.map((o) => `<tr><td class="${o.action === "buy" ? "pos" : "neg"}">${o.action}</td><td class="sym">${esc(o.symbol)}</td><td class="num">${o.qty}</td><td class="num">${money(o.price)}</td><td class="num">${money(o.qty * o.price, 0)}</td><td style="color:var(--ink-2)">${esc(o.rationale)}${o.notes?.length ? ` <i>(${esc(o.notes.join("; "))})</i>` : ""}</td></tr>`).join("")}
