@@ -67,8 +67,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
 
   <div class="grid2">
     <div class="card">
-      <h3>Account value</h3>
-      <p class="cap" id="eq-cap">Alpaca paper account, daily</p>
+      <h3>Fund value</h3>
+      <p class="cap" id="eq-cap">The agent's fund, saved daily</p>
       <div id="eq"></div>
     </div>
     <div class="card">
@@ -122,6 +122,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
       <div><code>pause</code> / <code>resume</code><br>Stop or restart scanning and trading.</div>
       <div><code>backtest</code><br>Re-test the strategy with the current settings (~3 min, no AI).</div>
       <div><code>settings</code><br>Type changes in the box, e.g. <code>holdings=25 max_stock_vol=60 mode=auto</code></div>
+      <div><code>settings</code> <code>capital=25000</code><br>Change the amount invested. Adding money raises the fund's cash; the next rebalance is re-sized.</div>
     </div>
     <details><summary>Current settings</summary><div class="settings" id="settings"></div></details>
   </section>
@@ -190,21 +191,32 @@ function render(st, hist) {
       </table></div></details></div>`;
   } else $("pending").innerHTML = "";
 
-  // KPIs
-  const curve = st.equity_curve || [];
-  const start = curve.length ? curve[0].equity : 100000;
-  const dayPnl = a.equity - a.last_equity, total = a.equity - start;
-  const invested = a.equity ? (a.equity - a.cash) / a.equity : 0;
-  $("kpis").innerHTML = [
-    kpi("Account value", money(a.equity), "Alpaca paper account"),
-    kpi("Today", smoney(dayPnl), spct(a.last_equity ? dayPnl / a.last_equity * 100 : 0, 2), cls(dayPnl)),
-    kpi("Since start", smoney(total), spct(start ? total / start * 100 : 0, 2) + ` from ${money(start, 0)}`, cls(total)),
-    kpi("Invested", pct(invested, 0), `${(a.positions || []).length} positions · ${money(a.cash, 0)} cash`),
-  ].join("");
+  // KPIs: the agent's fund (amount invested, saved between runs); falls back to the whole account
+  const f = st.fund;
+  if (f) {
+    const dayPnl = f.value - (f.day_start_value ?? f.value);
+    $("kpis").innerHTML = [
+      kpi("Amount invested", money(f.capital, 0), `sample amount · since ${day(f.started)}`),
+      kpi("Current value", money(f.value), `${smoney(dayPnl)} today`, cls(dayPnl)),
+      kpi("Since start", smoney(f.pnl), spct(f.pnl_pct, 2) + ` on ${money(f.capital, 0)}`, cls(f.pnl)),
+      kpi("In stocks", pct(f.invested_pct / 100, 0), `${(a.positions || []).length} positions · ${money(f.cash, 0)} cash`),
+    ].join("");
+  } else {
+    const curve0 = st.equity_curve || [], start = curve0.length ? curve0[0].equity : 100000;
+    const dayPnl = a.equity - a.last_equity, total = a.equity - start;
+    $("kpis").innerHTML = [
+      kpi("Account value", money(a.equity), "Alpaca paper account"),
+      kpi("Today", smoney(dayPnl), spct(a.last_equity ? dayPnl / a.last_equity * 100 : 0, 2), cls(dayPnl)),
+      kpi("Since start", smoney(total), spct(start ? total / start * 100 : 0, 2) + ` from ${money(start, 0)}`, cls(total)),
+      kpi("Invested", pct(a.equity ? (a.equity - a.cash) / a.equity : 0, 0), `${(a.positions || []).length} positions · ${money(a.cash, 0)} cash`),
+    ].join("");
+  }
 
-  // equity chart
+  // value chart
+  const curve = f ? f.curve.map((c) => ({ date: c.date, equity: c.value })) : (st.equity_curve || []);
   lineChart($("eq"), curve.map((c) => c.date), [{ data: curve.map((c) => c.equity), color: "var(--accent)", w: 2.25, name: "Value" }], (v) => money(v, 0), curve.length < 2 ? "The value history builds up as the agent runs each day." : null);
-  $("eq-cap").textContent = curve.length ? `Alpaca paper account, daily since ${day(curve[0].date)}` : "Alpaca paper account";
+  $("eq-cap").textContent = f ? `The agent's ${money(f.capital, 0)} fund, saved daily since ${day(f.started)}`
+    : curve.length ? `Alpaca paper account, daily since ${day(curve[0].date)}` : "Alpaca paper account";
 
   // facts
   $("facts").innerHTML = [
